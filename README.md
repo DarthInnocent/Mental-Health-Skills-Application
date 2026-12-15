@@ -104,6 +104,7 @@ backend\.venv\Scripts\python.exe tests/run_live_variation_check.py
 .
 ├── README.md                          # Project overview, clean-checkout commands, documentation map
 ├── AGENTS.md                          # Engineering conventions, safety invariants, and agent rules
+├── AI-USE.md                          # AI tool/model disclosure and curated redacted evidence log
 ├── backend/
 │   ├── main.py                        # FastAPI endpoints and lifespan DB initialization
 │   ├── db.py                          # SQLite schema, connection helpers, and derived defaults
@@ -157,6 +158,7 @@ This repository starts clean from scratch—no source files are copied from an e
 ## Documentation Map
 
 - [AGENTS.md](AGENTS.md) — Engineering invariants, safety rules, and development workflow for Milestones 3.2–3.3.
+- [AI-USE.md](AI-USE.md) — AI tool/model disclosure, division of responsibility, and curated redacted evidence log.
 - [docs/design.md](docs/design.md) — Skill choice, 90-second timing budget, R1–R4 / D1–D6 traceability matrix, trade-offs, and open questions.
 - [docs/flows-and-wireframes.md](docs/flows-and-wireframes.md) — End-to-end journey diagram, timing sequence diagram, and low-fidelity screen wireframes.
 - [docs/model-and-safety.md](docs/model-and-safety.md) — App vs. LLM split, prompt constraints, independent crisis-support architecture, failure fallbacks, and testing cap.
