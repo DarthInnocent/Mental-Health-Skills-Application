@@ -6,8 +6,28 @@ import os
 import re
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 import httpx
+
+
+def load_local_env() -> None:
+    """Load backend/.env into os.environ without overriding explicit env vars."""
+    env_path = Path(__file__).resolve().parent / ".env"
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+load_local_env()
 
 SYSTEM_PROMPT = """You are the brief conversational helper inside Steady, an unmonitored coursework
 prototype supporting a 4-6 paced breathing exercise (4 seconds in, 6 seconds out).

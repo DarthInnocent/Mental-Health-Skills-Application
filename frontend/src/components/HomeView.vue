@@ -9,6 +9,7 @@ const props = defineProps({
   offline: { type: Boolean, default: false },
   preMessageReply: { type: Object, default: null },
   sendingMessage: { type: Boolean, default: false },
+  lastRunSummary: { type: Object, default: null },
 })
 
 const emit = defineEmits([
@@ -62,6 +63,16 @@ function submitNote() {
     <h1 class="h1-calm">Paced breathing (4-6)</h1>
     <p class="muted-text" style="margin-top: 0.2rem; margin-bottom: 1.25rem;">
       Inhale for 4 seconds, exhale for 6 seconds. Guided sequence stays under 90 seconds.
+    </p>
+
+    <p v-if="lastRunSummary" class="small-text" style="margin-top: 0; margin-bottom: 1rem;">
+      Last round: 4-6 breathing ·
+      <template v-if="lastRunSummary.status === 'completed'">
+        {{ lastRunSummary.completed_cycles }} breaths · completed
+      </template>
+      <template v-else>
+        stopped early ({{ lastRunSummary.completed_cycles }} of {{ lastRunSummary.planned_cycles }} breaths)
+      </template>
     </p>
 
     <button type="button" class="btn btn-primary btn-block" @click="emit('start')">

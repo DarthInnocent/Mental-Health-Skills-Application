@@ -56,7 +56,11 @@ function formatSec(ms) {
             :key="run.id"
             style="margin-top: 0.4rem; font-size: 0.94rem;"
           >
-            <strong>4-6 breathing</strong> · {{ formatSec(run.guided_duration_ms) }} guided ·
+            <strong>4-6 breathing</strong> · {{ formatSec(run.guided_duration_ms) }} guided
+            <span v-if="run.paused_duration_ms > 0">
+              (paused {{ formatSec(run.paused_duration_ms) }} excluded)
+            </span>
+            ·
             <span v-if="run.status === 'completed'">completed ({{ run.completed_cycles }} breaths)</span>
             <span v-else-if="run.status === 'stopped_early'">
               stopped early ({{ run.completed_cycles }} of {{ run.planned_cycles }} breaths)
@@ -76,6 +80,9 @@ function formatSec(ms) {
               {{ msg.role === 'user' ? 'Note' : msg.role === 'system_notice' ? 'Safety notice' : 'Steady' }}
               <span v-if="msg.model_mode !== 'none'" class="tag" style="margin-left: 0.35rem;">
                 {{ msg.model_mode }}
+              </span>
+              <span v-if="msg.crisis_flagged === 1" class="tag" style="margin-left: 0.35rem;">
+                crisis screen triggered
               </span>
             </div>
             <div style="margin-top: 0.2rem;">{{ msg.content }}</div>

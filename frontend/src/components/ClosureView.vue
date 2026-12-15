@@ -3,6 +3,7 @@ import { ref } from 'vue'
 
 const props = defineProps({
   runResult: { type: Object, required: true },
+  usualCycles: { type: Number, default: 7 },
   offline: { type: Boolean, default: false },
   postMessageReply: { type: Object, default: null },
   sendingMessage: { type: Boolean, default: false },
@@ -11,6 +12,7 @@ const props = defineProps({
 
 const emit = defineEmits([
   'save-feedback',
+  'set-usual-cycles',
   'send-post-note',
   'do-another',
   'back-home',
@@ -22,6 +24,12 @@ const selectedPace = ref(null)
 const noteText = ref('')
 const simulateFailure = ref(false)
 const skippedFeedback = ref(false)
+const usualUpdated = ref(false)
+
+function chooseUsual60s() {
+  usualUpdated.value = true
+  emit('set-usual-cycles', 6)
+}
 
 function selectFeedback(helpfulness, paceFeel) {
   if (helpfulness !== undefined) selectedHelpfulness.value = helpfulness
@@ -118,6 +126,24 @@ function submitPostNote() {
       <p v-if="feedbackSaved" class="small-text" style="margin-top: 0.4rem;">
         Saved.
       </p>
+      <div
+        v-if="selectedPace === 'too_fast' || selectedPace === 'too_slow'"
+        class="reply-box"
+        style="margin-top: 0.65rem;"
+      >
+        <div class="small-text" style="color: var(--text);">
+          You do not have to match every second strictly. A shorter 6-breath round (60s) or
+          text-only cue is always available.
+        </div>
+        <div v-if="usualCycles !== 6 && !usualUpdated" style="margin-top: 0.5rem;">
+          <button type="button" class="btn btn-quiet" :disabled="offline" @click="chooseUsual60s">
+            Set usual length to 60s
+          </button>
+        </div>
+        <div v-else-if="usualUpdated" class="small-text" style="margin-top: 0.4rem;">
+          Usual length updated to 60s.
+        </div>
+      </div>
     </div>
 
     <hr class="divider" />

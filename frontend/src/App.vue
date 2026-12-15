@@ -34,6 +34,7 @@ const lastRunResult = ref({
   pausedDurationMs: 0,
 })
 const feedbackSaved = ref(false)
+const lastRunSummary = ref(null)
 
 const historyData = ref({
   sessions: [],
@@ -46,6 +47,7 @@ const historyData = ref({
 const historyLoading = ref(false)
 
 let entryStartedAt = performance.now()
+let hasRecordedEntryDuration = false
 
 const timer = useBreathingTimer(async (summary) => {
   await finishExercise('completed', summary)
@@ -61,6 +63,7 @@ function applyDefaults(defaults) {
 async function bootstrap() {
   reducedMotion.value = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false
   entryStartedAt = performance.now()
+  hasRecordedEntryDuration = false
   const res = await api.bootstrapSession()
   if (!res.ok) {
     offline.value = true
@@ -72,6 +75,7 @@ async function bootstrap() {
   offline.value = false
   sessionId.value = res.data.session_id
   entryMode.value = res.data.entry_mode
+  lastRunSummary.value = res.data.last_run_summary || null
   applyDefaults(res.data.derived_defaults)
   if (reducedMotion.value && res.data.derived_defaults?.usual_cue_mode !== 'visual_and_text') {
     cueMode.value = 'text_only'
@@ -161,21 +165,27 @@ async function handleSendMessage(phase, payload) {
 }
 
 async function startBreathing() {
-  const entryDurationMs = Math.round(Math.max(0, performance.now() - entryStartedAt))
+  const entryDurationMs = hasRecordedEntryDuration
+    ? null
+    : Math.round(Math.max(0, performance.now() - entryStartedAt))
   activeSkillRunId.value = null
   postMessageReply.value = null
   feedbackSaved.value = false
   pausedByCrisis.value = false
 
   if (sessionId.value && !offline.value) {
-    const res = await api.startSkillRun({
+    const payload = {
       session_id: sessionId.value,
       planned_cycles: selectedCycles.value,
       cue_mode: cueMode.value,
-      entry_duration_ms: entryDurationMs,
-    })
+    }
+    if (entryDurationMs !== null) {
+      payload.entry_duration_ms = entryDurationMs
+    }
+    const res = await api.startSkillRun(payload)
     if (res.ok) {
       activeSkillRunId.value = res.data.skill_run_id
+      hasRecordedEntryDuration = true
     }
   }
 
@@ -204,6 +214,12 @@ async function finishExercise(status, summary) {
     guidedDurationMs: summary.guidedDurationMs,
     pausedDurationMs: summary.pausedDurationMs,
   }
+  lastRunSummary.value = {
+    planned_cycles: selectedCycles.value,
+    completed_cycles: summary.completedCycles,
+    status,
+    guided_duration_ms: summary.guidedDurationMs,
+  }
   currentView.value = 'closure'
 
   if (activeSkillRunId.value && !offline.value) {
@@ -219,6 +235,18 @@ async function finishExercise(status, summary) {
       if (res.data.derived_defaults.prefer_contracted_entry) {
         entryMode.value = 'simpler'
       }
+    }
+  }
+}
+
+async function handleSetUsualCycles(cycles) {
+  const clamped = clampCycles(cycles)
+  usualCycles.value = clamped
+  selectedCycles.value = clamped
+  if (!offline.value) {
+    const res = await api.patchDefaults({ usual_cycles: clamped })
+    if (res.ok && res.data.derived_defaults) {
+      applyDefaults(res.data.derived_defaults)
     }
   }
 }
@@ -259,6 +287,7 @@ async function handleClearHistory() {
   if (res.ok) {
     applyDefaults(res.data.derived_defaults)
     entryMode.value = 'standard'
+    lastRunSummary.value = null
     preMessageReply.value = null
     postMessageReply.value = null
     await openHistory()
@@ -307,6 +336,7 @@ function goHome() {
         :offline="offline"
         :pre-message-reply="preMessageReply"
         :sending-message="sendingMessage"
+        :last-run-summary="lastRunSummary"
         @start="startBreathing"
         @select-cycles="handleSelectCycles"
         @toggle-cue="handleToggleCue"
@@ -331,11 +361,13 @@ function goHome() {
       <ClosureView
         v-else-if="currentView === 'closure'"
         :run-result="lastRunResult"
+        :usual-cycles="usualCycles"
         :offline="offline"
         :post-message-reply="postMessageReply"
         :sending-message="sendingMessage"
         :feedback-saved="feedbackSaved"
         @save-feedback="handleSaveFeedback"
+        @set-usual-cycles="handleSetUsualCycles"
         @send-post-note="(payload) => handleSendMessage('post_exercise_reflect', payload)"
         @do-another="startBreathing"
         @back-home="goHome"

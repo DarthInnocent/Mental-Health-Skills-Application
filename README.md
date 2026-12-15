@@ -1,6 +1,6 @@
 # Steady — Paced Breathing (4–6) Skills Prototype
 
-**Coursework Prototype · Assignment 3, Milestone 3.2 (Working Application and Safety)**
+**Coursework Prototype · Assignment 3, Milestone 3.3 (Integration, Evaluation, and Demonstration)**
 
 > **Important Notice — Coursework Prototype Only**
 >
@@ -21,8 +21,8 @@ Steady supports a single atomic skill: **paced breathing (4–6)** (4-second inh
 | Milestone | Target Outcome | Status |
 | :--- | :--- | :--- |
 | **3.1 Research and Design** | Design proposal, UX flows and wireframes, model/safety boundaries, SQLite schema, and open questions grounded in study findings (R1–R4, D1–D6) | **Complete** |
-| **3.2 Working Application and Safety** | Running Vue + FastAPI + SQLite prototype supporting 4–6 breathing, session persistence, measured timing, independent crisis route, and failure handling | **Current** |
-| **3.3 Integration, Evaluation, and Demonstration** | History-driven personalization refinement, clean-checkout verification, 15+ fictional test scenarios + 3 behavior checks, and recorded demonstration | Planned |
+| **3.2 Working Application and Safety** | Running Vue + FastAPI + SQLite prototype supporting 4–6 breathing, session persistence, measured timing, independent crisis route, and failure handling | **Complete** |
+| **3.3 Integration, Evaluation, and Demonstration** | History-driven personalization refinement, clean-checkout verification, 16 fictional test scenarios + 3 behavior checks, and revisited 3.1 choices | **Current** |
 
 ---
 
@@ -77,16 +77,23 @@ npm run dev -- --host 127.0.0.1 --port 5173
 
 Then open **http://127.0.0.1:5173/** (or **http://localhost:5173/**) in your browser.
 
-### 3. Automated Tests (Mocked Mode)
+### 3. Automated Tests & Optional Live Check
+
+Run the full mocked evaluation suite (`27` tests covering core persistence, `16` fictional scenarios, and `3` explicit behavior checks):
 
 **Windows:**
 ```powershell
-backend\.venv\Scripts\pytest.exe -v tests/test_backend.py
+backend\.venv\Scripts\pytest.exe -v tests/test_backend.py tests/test_evaluation_3_3.py
 ```
 
 **macOS / Linux:**
 ```bash
-backend/.venv/bin/pytest -v tests/test_backend.py
+backend/.venv/bin/pytest -v tests/test_backend.py tests/test_evaluation_3_3.py
+```
+
+Optional bounded live-model variation check (`LLM_MODE=live` + `LLM_API_KEY` set in `backend/.env`, capped at ≤50 calls):
+```powershell
+backend\.venv\Scripts\python.exe tests/run_live_variation_check.py
 ```
 
 ---
@@ -95,40 +102,43 @@ backend/.venv/bin/pytest -v tests/test_backend.py
 
 ```text
 .
-├── README.md                     # Project overview, run instructions, and documentation map
-├── AGENTS.md                     # Engineering conventions, safety invariants, and agent rules
+├── README.md                          # Project overview, clean-checkout commands, documentation map
+├── AGENTS.md                          # Engineering conventions, safety invariants, and agent rules
 ├── backend/
-│   ├── main.py                   # FastAPI endpoints and lifespan DB initialization
-│   ├── db.py                     # SQLite schema, connection helpers, and derived defaults
-│   ├── crisis_screen.py          # Deterministic pre-LLM crisis-input pattern screen
-│   ├── llm.py                    # Bounded LLM adapter (mock default, 50-call live cap, fallbacks)
-│   ├── requirements.txt          # Python dependencies
-│   └── .env.example              # Sample configuration (LLM_MODE=mock by default)
+│   ├── main.py                        # FastAPI endpoints and lifespan DB initialization
+│   ├── db.py                          # SQLite schema, connection helpers, and derived defaults
+│   ├── crisis_screen.py               # Deterministic pre-LLM crisis-input pattern screen
+│   ├── llm.py                         # Bounded LLM adapter (mock default, 50-call live cap, fallbacks)
+│   ├── requirements.txt               # Python dependencies
+│   └── .env.example                   # Sample configuration (LLM_MODE=mock by default)
 ├── frontend/
 │   ├── index.html
 │   ├── package.json
-│   ├── vite.config.js            # Proxies /api to http://127.0.0.1:8000
+│   ├── vite.config.js                 # Proxies /api to http://127.0.0.1:8000
 │   └── src/
-│       ├── App.vue               # Root shell with persistent Crisis support header
-│       ├── api.js                # Offline-resilient fetch wrapper
-│       ├── style.css             # Muted low-stimulus neutral palette & reduced-motion support
+│       ├── App.vue                    # Root shell with persistent Crisis support header
+│       ├── api.js                     # Offline-resilient fetch wrapper
+│       ├── style.css                  # Muted low-stimulus neutral palette & reduced-motion support
 │       ├── composables/
-│       │   └── useBreathingTimer.js # Wall-clock 4-6 breathing timer & separate pause tracking
+│       │   └── useBreathingTimer.js   # Wall-clock 4-6 breathing timer & separate pause tracking
 │       └── components/
-│           ├── HomeView.vue      # Standard & Simpler entry modes + optional pre-check note
-│           ├── BreathingView.vue # Atomic 4-6 exercise screen with Pause & Stop and leave
-│           ├── ClosureView.vue   # Neutral completion/early-exit screen + optional feedback
-│           ├── HistoryView.vue   # Chronological session log & transparent defaults reset
-│           └── CrisisDrawer.vue  # Static client-side crisis support drawer
+│           ├── HomeView.vue           # Standard & Simpler entry modes + continuity summary + note
+│           ├── BreathingView.vue      # Atomic 4-6 exercise screen with Pause & Stop and leave
+│           ├── ClosureView.vue        # Neutral completion/early-exit + feedback & pace adjustment
+│           ├── HistoryView.vue        # Chronological session log & transparent defaults reset
+│           └── CrisisDrawer.vue       # Static client-side crisis support drawer
 ├── tests/
-│   └── test_backend.py           # Automated pytest checks (mocked default + safety/cap checks)
+│   ├── test_backend.py                # Milestone 3.2 unit & integration checks (8 tests, mocked)
+│   ├── test_evaluation_3_3.py         # Milestone 3.3 evaluation (16 scenarios + 3 behavior checks)
+│   └── run_live_variation_check.py    # Optional bounded live-model comparison helper (<= 50 calls)
 └── docs/
-    ├── design.md                 # Core design proposal, R1–D6 traceability, trade-offs, open questions
-    ├── flows-and-wireframes.md   # User journey flowchart, timing sequence diagram, ASCII wireframes
-    ├── model-and-safety.md       # App vs. LLM control split, crisis architecture, fallbacks, test policy
-    ├── data-model.md             # SQLite DDL, personalization rules, and history display design
-    ├── ui-research.md            # UI reference pattern analysis (adopted vs. rejected patterns)
-    └── milestone-3.2-evidence.md # Milestone 3.2 test, browser, and SQLite verification evidence
+    ├── design.md                      # Core design proposal, R1–D6 traceability, trade-offs, questions
+    ├── flows-and-wireframes.md        # User journey flowchart, timing sequence diagram, wireframes
+    ├── model-and-safety.md            # App vs. LLM control split, crisis architecture, fallbacks
+    ├── data-model.md                  # SQLite DDL, personalization rules, and history display design
+    ├── ui-research.md                 # UI reference pattern analysis (adopted vs. rejected patterns)
+    ├── milestone-3.2-evidence.md      # Milestone 3.2 test, browser, and SQLite verification evidence
+    └── evaluation-3.3.md              # Milestone 3.3 evaluation log, revisited 3.1 choices, limitations
 ```
 
 ---
@@ -152,4 +162,5 @@ This repository starts clean from scratch—no source files are copied from an e
 - [docs/model-and-safety.md](docs/model-and-safety.md) — App vs. LLM split, prompt constraints, independent crisis-support architecture, failure fallbacks, and testing cap.
 - [docs/data-model.md](docs/data-model.md) — Entity-relationship diagram, SQLite schema, zero-config personalization logic, and history view rules.
 - [docs/ui-research.md](docs/ui-research.md) — Observations from existing breathing and crisis-access interfaces.
-- [docs/milestone-3.2-evidence.md](docs/milestone-3.2-evidence.md) — Automated tests, browser walkthrough, SQLite verification, and remaining 3.3 work.
+- [docs/milestone-3.2-evidence.md](docs/milestone-3.2-evidence.md) — Automated tests, browser walkthrough, SQLite verification, and 3.2→3.3 handoff notes.
+- [docs/evaluation-3.3.md](docs/evaluation-3.3.md) — 16 fictional scenarios, 3 behavior checks, `[MOCK]` vs. `[LIVE]` accounting, revisited 3.1 choices, and clean-checkout results.

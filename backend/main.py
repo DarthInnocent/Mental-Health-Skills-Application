@@ -98,10 +98,20 @@ def bootstrap_session() -> dict:
             (session_id, db.utc_now(), entry_mode),
         )
         conn.commit()
+        last_run = conn.execute(
+            """
+            SELECT planned_cycles, completed_cycles, status, guided_duration_ms, ended_at
+            FROM skill_runs
+            WHERE status IN ('completed', 'stopped_early')
+            ORDER BY COALESCE(ended_at, started_at) DESC
+            LIMIT 1
+            """
+        ).fetchone()
     return {
         "session_id": session_id,
         "entry_mode": entry_mode,
         "derived_defaults": defaults,
+        "last_run_summary": dict(last_run) if last_run else None,
     }
 
 
@@ -236,7 +246,7 @@ def start_skill_run(body: SkillRunStartRequest) -> dict:
             raise HTTPException(status_code=404, detail="Session not found")
         if body.entry_duration_ms is not None:
             conn.execute(
-                "UPDATE sessions SET entry_duration_ms = ? WHERE id = ?",
+                "UPDATE sessions SET entry_duration_ms = ? WHERE id = ? AND entry_duration_ms = 0",
                 (body.entry_duration_ms, body.session_id),
             )
         conn.execute(
